@@ -3,7 +3,6 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth,
   signInAnonymously,
-  signInWithCustomToken,
   onAuthStateChanged,
 } from 'firebase/auth';
 import {
@@ -46,7 +45,6 @@ import {
   Download,
   Flame,
   Trophy,
-  Medal,
   Send,
   History,
   BellRing,
@@ -105,7 +103,6 @@ const getCurrentSundayWeekInfo = () => {
   const now = new Date();
   const dayOfWeek = now.getDay(); // 0 = Domingo, 1 = Lunes ... 6 = Sábado
 
-  // Inicio exacto de la semana actual: Domingo 00:00:00 hs (hora local)
   const sundayStart = new Date(now);
   sundayStart.setDate(now.getDate() - dayOfWeek);
   sundayStart.setHours(0, 0, 0, 0);
@@ -113,9 +110,8 @@ const getCurrentSundayWeekInfo = () => {
   const yyyy = sundayStart.getFullYear();
   const mm = String(sundayStart.getMonth() + 1).padStart(2, '0');
   const dd = String(sundayStart.getDate()).padStart(2, '0');
-  const currentWeekId = `${yyyy}-${mm}-${dd}`; // Identificador único del Domingo 00:00 hs
+  const currentWeekId = `${yyyy}-${mm}-${dd}`;
 
-  // Domingo anterior (para verificar quién completó la semana pasada al cerrar ciclo)
   const prevSunday = new Date(sundayStart);
   prevSunday.setDate(sundayStart.getDate() - 7);
   const pY = prevSunday.getFullYear();
@@ -123,7 +119,6 @@ const getCurrentSundayWeekInfo = () => {
   const pD = String(prevSunday.getDate()).padStart(2, '0');
   const previousWeekId = `${pY}-${pM}-${pD}`;
 
-  // Número de semana del año para mostrar etiqueta clara
   const startOfYear = new Date(yyyy, 0, 1);
   const daysSinceStart = Math.floor((sundayStart - startOfYear) / 86400000);
   const weekNumber = Math.max(1, Math.ceil((daysSinceStart + startOfYear.getDay() + 1) / 7));
@@ -157,7 +152,6 @@ const formatTimestamp = (isoString) => {
   }
 };
 
-// Detecta la plataforma del dispositivo del jugador para guiar la activación Push
 const detectDevicePlatform = () => {
   if (typeof navigator === 'undefined') {
     return { os: 'Desconocido', isIOS: false, isStandalone: false };
@@ -180,7 +174,6 @@ const detectDevicePlatform = () => {
   return { os, isIOS, isAndroid, isStandalone };
 };
 
-// Convierte cualquier link de Google Forms en formato embebido (?embedded=true)
 const getEmbeddableFormUrl = (url) => {
   if (!url) return '';
   const trimmed = url.trim();
@@ -192,7 +185,6 @@ const getEmbeddableFormUrl = (url) => {
   return trimmed;
 };
 
-// Reemplaza la variable {nombre} dinámicamente en cualquier texto editable
 const interpolateText = (template, playerName = '') => {
   if (!template) return '';
   return template.replace(/\{nombre\}/gi, playerName || 'Jugador');
@@ -212,8 +204,7 @@ const getStreakBadge = (rawStreak) => {
       shortText: '0 sem.',
       longText: '0 semanas seguidas',
       motivational: '¡Completá hoy tu formulario para arrancar tu racha!',
-      pillClass:
-        'bg-slate-800/90 border-amber-500/30 text-amber-200/90',
+      pillClass: 'bg-slate-800/90 border-amber-500/30 text-amber-200/90',
       cardBorderClass: 'border-amber-500/30 bg-[#090D16]',
       textClass: 'text-amber-200',
     };
@@ -226,9 +217,8 @@ const getStreakBadge = (rawStreak) => {
       IconComp: ThumbsUp,
       shortText: `${streak} sem.`,
       longText: `${streak} ${streak === 1 ? 'semana seguida' : 'semanas seguidas'}`,
-      motivational: `¡Buen ritmo! A las 4 seguidas encendés el fueguito 🔥`,
-      pillClass:
-        'bg-[#1B9AD6]/15 border-[#1B9AD6]/45 text-sky-300',
+      motivational: '¡Buen ritmo! A las 4 seguidas encendés el fueguito 🔥',
+      pillClass: 'bg-[#1B9AD6]/15 border-[#1B9AD6]/45 text-sky-300',
       cardBorderClass: 'border-[#1B9AD6]/45 bg-[#090D16]',
       textClass: 'text-sky-300',
     };
@@ -267,7 +257,6 @@ const KineLogo = ({
 
   return (
     <div className="inline-flex items-center gap-3 select-none">
-      {/* Dos trazos curvos verticales estilizados: Naranja #F37021 ")" y Azul #1D9AD6 "(" */}
       <svg
         height={dimensions.svgH}
         viewBox="0 0 78 112"
@@ -275,19 +264,16 @@ const KineLogo = ({
         xmlns="http://www.w3.org/2000/svg"
         className="shrink-0 drop-shadow-[0_0_12px_rgba(243,112,33,0.22)]"
       >
-        {/* Arco izquierdo más alto Naranja KINÉ (#F37021) curvado hacia la derecha ")" */}
         <path
           d="M7 5C5 3 10 2 13 6C33 34 39 70 16 106C14 109 10 108 12 104C29 70 24 36 7 5Z"
           fill="#F37021"
         />
-        {/* Arco derecho más corto Azul KINÉ (#1D9AD6) curvado hacia la izquierda "(" */}
         <path
           d="M63 27C65 24 69 26 67 30C52 51 52 70 68 90C70 93 66 95 63 92C43 71 43 50 63 27Z"
           fill="#1D9AD6"
         />
       </svg>
 
-      {/* Texto "KINÉ" + Subtítulo institucional */}
       <div className="flex flex-col justify-center">
         <span
           className={`${dimensions.titleSize} font-normal tracking-[0.09em] leading-none text-[#1D9AD6]`}
@@ -355,7 +341,7 @@ const INITIAL_PLAYERS = Array.from({ length: 12 }, (_, idx) => {
 const DEFAULT_CONFIG = {
   adminPin: '0000',
   currentWeekId: '',
-  weeklyHistory: [], // Archivo histórico de cierres de cada domingo 00:00 hs
+  weeklyHistory: [],
   publishedUrl: '',
   oneSignalAppId: '',
   schedules: {
@@ -479,7 +465,7 @@ const LeaderboardModal = ({
   weekLabel,
   highlightPlayerId,
 }) => {
-  const [sortBy, setSortBy] = useState('streak'); // 'streak' | 'totalYear'
+  const [sortBy, setSortBy] = useState('streak');
 
   const sortedPlayers = useMemo(() => {
     const copy = [...players];
@@ -535,7 +521,6 @@ const LeaderboardModal = ({
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
       <div className="w-full max-w-2xl rounded-3xl bg-[#111827] border border-[#26334D] shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-        {/* Cabecera deportiva */}
         <div className="p-5 sm:p-6 bg-gradient-to-r from-[#182235] via-[#111827] to-[#182235] border-b border-[#26334D] flex items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#F37021]">
@@ -558,7 +543,6 @@ const LeaderboardModal = ({
           </button>
         </div>
 
-        {/* Selector de criterio de ordenamiento */}
         <div className="px-5 py-3.5 bg-[#090D16]/70 border-b border-[#26334D] flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-slate-400 font-medium">
             Ordenar ranking por:
@@ -591,7 +575,6 @@ const LeaderboardModal = ({
           </div>
         </div>
 
-        {/* Lista de los 12 jugadores */}
         <div className="overflow-y-auto p-4 sm:p-5 space-y-2.5 flex-1">
           {sortedPlayers.map((p, index) => {
             const pos = index + 1;
@@ -642,7 +625,6 @@ const LeaderboardModal = ({
                   </div>
                 </div>
 
-                {/* Columnas siempre visibles: Racha Semanal (😢 / 👍 / 🔥) y Total del Año con barra */}
                 <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                   <div
                     className={`px-3 py-1.5 rounded-xl border text-center min-w-[82px] ${
@@ -717,7 +699,6 @@ export default function App() {
   const [players, setPlayers] = useState([]);
   const [config, setConfig] = useState(DEFAULT_CONFIG);
 
-  // Dispositivo Recordado en este Celular (Auto-login para no pedir PIN cada domingo)
   const [rememberDeviceCheckbox, setRememberDeviceCheckbox] = useState(true);
   const [rememberedPlayerId, setRememberedPlayerId] = useState(() => {
     try {
@@ -736,20 +717,16 @@ export default function App() {
   const hasAutoLoggedRef = useRef(false);
   const rolloverRunningRef = useRef(false);
 
-  // Vistas: 'home' | 'pin_player' | 'pin_admin' | 'player_dashboard' | 'admin_dashboard'
   const [view, setView] = useState('home');
   const [selectedPlayerId, setSelectedPlayerId] = useState(null);
   const [enteredPin, setEnteredPin] = useState('');
   const [pinError, setPinError] = useState('');
 
-  // Modal de Tabla de Posiciones Competitiva
   const [showLeaderboard, setShowLeaderboard] = useState(false);
 
-  // Celebración al subir racha automáticamente
   const [justAutoCompleted, setJustAutoCompleted] = useState(false);
   const [showFormAgain, setShowFormAgain] = useState(false);
 
-  // Estado y plataforma de Notificaciones Push
   const [notifPermission, setNotifPermission] = useState(
     typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
   );
@@ -758,14 +735,11 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const lastAutoAlertRef = useRef('');
 
-  // Pestañas del Panel Staff KINÉ:
-  // 'players' | 'texts' | 'share' | 'automation' | 'settings'
   const [adminTab, setAdminTab] = useState('players');
   const [statusFilter, setStatusFilter] = useState('all');
   const [editingPlayer, setEditingPlayer] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // Borradores de Edición de Textos y Configuración
   const [textsDraft, setTextsDraft] = useState(DEFAULT_TEXTS);
   const [savingTexts, setSavingTexts] = useState(false);
   const [previewMode, setPreviewMode] = useState('pending');
@@ -776,11 +750,9 @@ export default function App() {
   const [oneSignalAppIdDraft, setOneSignalAppIdDraft] = useState('');
   const [copiedKey, setCopiedKey] = useState('');
 
-  // Información de la semana actual (Reinicio: Domingo 00:00:00 hs)
   const [weekClockTick, setWeekClockTick] = useState(0);
   const activeWeek = useMemo(() => getCurrentSundayWeekInfo(), [weekClockTick]);
 
-  // Reloj que verifica cada 30 seg si cruzó las 00:00 hs de un nuevo Domingo
   useEffect(() => {
     const timer = setInterval(() => {
       setWeekClockTick((t) => t + 1);
@@ -802,13 +774,10 @@ export default function App() {
     setTimeout(() => setCopiedKey(''), 2500);
   };
 
-  // --------------------------------------------------------------------------
-  // 1. AUTENTICACIÓN FIREBASE (Regla 3)
-  // --------------------------------------------------------------------------
   useEffect(() => {
     const initAuth = async () => {
       try {
-          await signInAnonymously(auth);
+        await signInAnonymously(auth);
       } catch (err) {
         console.error('Error iniciando sesión en Firebase:', err);
         setDbError('No se pudo conectar con la base de datos en tiempo real.');
@@ -822,9 +791,6 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
-  // --------------------------------------------------------------------------
-  // 2. LECTURA Y AUTO-SEMBRADO EN FIRESTORE (Reglas 1 y 2)
-  // --------------------------------------------------------------------------
   useEffect(() => {
     if (!user) return;
 
@@ -948,10 +914,7 @@ export default function App() {
     };
   }, [user]);
 
-  // --------------------------------------------------------------------------
-  // 3. AUTO-LOGIN SI EL JUGADOR ELIGIÓ "RECORDARME EN ESTE CELULAR"
-  // --------------------------------------------------------------------------
- useEffect(() => {
+  useEffect(() => {
     if (!loadingData && players.length > 0 && !hasAutoLoggedRef.current) {
       if (rememberedAdmin) {
         hasAutoLoggedRef.current = true;
@@ -969,9 +932,6 @@ export default function App() {
     }
   }, [loadingData, players, rememberedPlayerId, rememberedAdmin]);
 
-  // --------------------------------------------------------------------------
-  // 4. CIERRE Y REINICIO AUTOMÁTICO CADA DOMINGO A LAS 00:00 HS
-  // --------------------------------------------------------------------------
   useEffect(() => {
     if (!user || loadingData || players.length === 0) return;
     if (rolloverRunningRef.current) return;
@@ -979,7 +939,6 @@ export default function App() {
     const storedWeekId = config.currentWeekId;
     const calculatedWeekId = activeWeek.currentWeekId;
 
-    // Primera inicialización de currentWeekId sin resetear rachas semilla
     if (!storedWeekId) {
       rolloverRunningRef.current = true;
       const configRef = doc(
@@ -999,7 +958,6 @@ export default function App() {
       return;
     }
 
-    // Si comenzó un nuevo Domingo (>= Domingo 00:00 hs y cambió el ID de semana)
     if (storedWeekId !== calculatedWeekId) {
       rolloverRunningRef.current = true;
 
@@ -1023,8 +981,6 @@ export default function App() {
             : [];
           const updatedHistory = [archiveEntry, ...existingHistory].slice(0, 52);
 
-          // 1) Pasar los 12 jugadores a Pendiente para la nueva semana;
-          //    quien NO completó la semana que cerró pierde su racha actual (streak -> 0)
           await Promise.all(
             players.map((p) => {
               const didCompleteClosedWeek =
@@ -1052,7 +1008,6 @@ export default function App() {
             })
           );
 
-          // 2) Guardar nuevo currentWeekId y archivar resumen semanal
           await updateDoc(
             doc(
               db,
@@ -1101,7 +1056,6 @@ export default function App() {
     [players, selectedPlayerId]
   );
 
-  // Verifica si un jugador completó la semana activa
   const isPlayerDoneThisWeek = (player) => {
     if (!player) return false;
     return (
@@ -1110,7 +1064,6 @@ export default function App() {
     );
   };
 
-  // Calcula el puesto actual de un jugador en el Ranking por Racha
   const getPlayerRankPosition = (playerId) => {
     if (!playerId || players.length === 0) return 1;
     const sorted = [...players].sort((a, b) => {
@@ -1124,9 +1077,6 @@ export default function App() {
     return idx >= 0 ? idx + 1 : 1;
   };
 
-  // --------------------------------------------------------------------------
-  // 5. DISPARADOR LOCAL DE NOTIFICACIONES EN HORARIOS CONFIGURADOS
-  // --------------------------------------------------------------------------
   useEffect(() => {
     if (notifPermission !== 'granted' || !currentPlayer) return;
 
@@ -1134,7 +1084,7 @@ export default function App() {
       if (isPlayerDoneThisWeek(currentPlayer)) return;
 
       const now = new Date();
-      const day = now.getDay(); // 0=Dom, 1=Lun, 2=Mar
+      const day = now.getDay();
       const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(
         now.getMinutes()
       ).padStart(2, '0')}`;
@@ -1179,9 +1129,6 @@ export default function App() {
     uiTexts,
   ]);
 
-  // --------------------------------------------------------------------------
-  // ACTIVACIÓN Y PRUEBA DE NOTIFICACIONES PUSH EN EL CELULAR DEL JUGADOR
-  // --------------------------------------------------------------------------
   const requestPushPermissionForPlayer = async (playerTarget) => {
     if (typeof Notification === 'undefined') {
       showToast(
@@ -1198,7 +1145,6 @@ export default function App() {
       setNotifPermission(result);
 
       if (result === 'granted') {
-        // Si hay OneSignal App ID cargado en la web publicada, etiqueta el celular con el jugador
         if (
           typeof window !== 'undefined' &&
           window.OneSignalDeferred &&
@@ -1260,7 +1206,7 @@ export default function App() {
         showToast('¡Aviso de prueba enviado a tu celular!');
         return;
       } catch {
-        // Fallback visual si el entorno iframe restringe Notification constructor
+        // Fallback visual
       }
     }
     showToast(
@@ -1268,7 +1214,6 @@ export default function App() {
     );
   };
 
-  // Sincroniza automáticamente pushEnabled si el jugador ya tenía permiso granted
   useEffect(() => {
     if (
       user &&
@@ -1296,9 +1241,6 @@ export default function App() {
     }
   }, [user, view, currentPlayer, notifPermission, deviceInfo.os]);
 
-  // --------------------------------------------------------------------------
-  // TECLADO PIN (4 DÍGITOS) + GUARDADO DE "RECORDARME EN ESTE CELULAR"
-  // --------------------------------------------------------------------------
   const handlePinDigit = (digit) => {
     if (enteredPin.length >= 4) return;
     const nextPin = enteredPin + digit;
@@ -1363,14 +1305,12 @@ export default function App() {
     }
   };
 
-  // Vuelve a la pantalla de inicio SIN borrar el PIN recordado
   const handleBackToHome = () => {
     setEnteredPin('');
     setPinError('');
     setView('home');
   };
 
-  // Solo si alguien quiere olvidar el PIN guardado en ese teléfono a propósito
   const handleForgetDevice = () => {
     try {
       window.localStorage.removeItem('kine_remembered_player');
@@ -1385,9 +1325,6 @@ export default function App() {
     showToast('Se olvidó el PIN guardado en este teléfono.');
   };
 
-  // --------------------------------------------------------------------------
-  // GUARDADO AUTOMÁTICO DE FORMULARIO + INCREMENTO ÚNICO DE RACHA Y TOTAL ANUAL
-  // --------------------------------------------------------------------------
   const handleMarkCompleted = async (
     playerObj,
     completedState = true,
@@ -1415,7 +1352,6 @@ export default function App() {
 
       if (completedState) {
         updatedCompletions[weekId] = nowIso;
-        // Incrementa racha y total del año UNA ÚNICA VEZ por semana activa
         if (nextLastIncWeek !== weekId) {
           nextStreak += 1;
           nextTotalYear = Math.min(52, nextTotalYear + 1);
@@ -1423,7 +1359,6 @@ export default function App() {
         }
       } else {
         delete updatedCompletions[weekId];
-        // Si el Staff revierte manualmente un completado de esta misma semana, descuenta ese +1
         if (nextLastIncWeek === weekId) {
           nextStreak = Math.max(0, nextStreak - 1);
           nextTotalYear = Math.max(0, nextTotalYear - 1);
@@ -1457,9 +1392,6 @@ export default function App() {
     }
   };
 
-  // --------------------------------------------------------------------------
-  // ACCIONES DEL STAFF: GUARDAR JUGADOR (INCLUYE RACHA Y TOTAL AÑO), TEXTOS Y AJUSTES
-  // --------------------------------------------------------------------------
   const handleSavePlayerEdit = async (e) => {
     e.preventDefault();
     if (!user || !editingPlayer) return;
@@ -1681,7 +1613,6 @@ export default function App() {
     }
   };
 
-  // Botón WhatsApp 1-clic para rezagados (o cualquier jugador)
   const buildWhatsAppLink = (player) => {
     const cleanPhone = (player.phone || '').replace(/\D/g, '');
     const day = new Date().getDay();
@@ -1697,7 +1628,7 @@ export default function App() {
     const streakNote =
       badge.streak > 0
         ? `\n${badge.emoji} Llevás ${badge.longText} de racha, ¡no la pierdas!`
-        : `\n😢 Tu racha actual está en 0 semanas, ¡sumá hoy para volver a subir!`;
+        : '\n😢 Tu racha actual está en 0 semanas, ¡sumá hoy para volver a subir!';
     const fullMsg = `${personalized}${streakNote}\n\n📲 Entrá directo acá: ${appLink}`;
     const encoded = encodeURIComponent(fullMsg);
 
@@ -1706,7 +1637,6 @@ export default function App() {
       : `https://api.whatsapp.com/send?text=${encoded}`;
   };
 
-  // Estadísticas generales del plantel (Cumplimiento + Celulares con Push Activo)
   const stats = useMemo(() => {
     const total = players.length || 12;
     const completedCount = players.filter((p) => isPlayerDoneThisWeek(p)).length;
@@ -1731,7 +1661,6 @@ export default function App() {
       ? window.location.href
       : 'https://kine-control.vercel.app');
 
-  // Mensaje listo para el grupo de WhatsApp de los 12 jugadores
   const whatsappGroupWelcomeMsg = useMemo(() => {
     return `👋 *¡Hola equipo! Bienvenidos a la App Oficial de KINÉ* 🟠🔵
 
@@ -1748,7 +1677,6 @@ Desde este domingo completamos el monitoreo semanal y seguimos la *Tabla de Posi
 3. Respondé tu formulario adentro de la app: al tocar *Enviar* suma +1 a tu racha automáticamente 🏆.`;
   }, [shareableAppUrl]);
 
-  // Código Google Apps Script actualizado (Reinicio Dom 00:00 + Push Dom 19:00, Lun 17:00 y Mar 08:00)
   const generatedAppsScript = useMemo(() => {
     const playersArrayCode = players
       .map(
@@ -1762,10 +1690,6 @@ Desde este domingo completamos el monitoreo semanal y seguimos la *Tabla de Posi
 
     return `/**
  * AUTOMATIZACIÓN SEMANAL KINÉ (REINICIO DOMINGO 00:00 HS + PUSH ONESIGNAL)
- * - Ciclo semanal: inicia cada Domingo 00:00 hs
- * - Domingo ${config.schedules?.sundayOpen || '19:00'} hs: Notificación general a los 12 jugadores
- * - Lunes ${config.schedules?.mondayReminder || '17:00'} hs: 1° Recordatorio SOLO a quienes no enviaron su Google Form desde el Domingo 00:00 hs
- * - Martes ${config.schedules?.tuesdayFinal || '08:00'} hs: Último Recordatorio SOLO a quienes siguen pendientes
  */
 
 const ONESIGNAL_APP_ID = "${configuredAppId}";
@@ -1782,7 +1706,6 @@ const PLANTEL_KINE = [
 ${playersArrayCode}
 ];
 
-// Activador 1: DOMINGO ${config.schedules?.sundayOpen || '19:00'} hs
 function enviarNotificacionDomingo() {
   PLANTEL_KINE.forEach(j => {
     const msg = TEXTOS_KINE.domingo.replace("{nombre}", j.nombre);
@@ -1790,12 +1713,10 @@ function enviarNotificacionDomingo() {
   });
 }
 
-// Activador 2: LUNES ${config.schedules?.mondayReminder || '17:00'} hs
 function enviarRecordatorioLunes() {
   verificarPendientesDesdeDomingo00(TEXTOS_KINE.lunes, "KINÉ · Recordatorio Semanal");
 }
 
-// Activador 3: MARTES ${config.schedules?.tuesdayFinal || '08:00'} hs
 function enviarRecordatorioMartes() {
   verificarPendientesDesdeDomingo00(TEXTOS_KINE.martes, "KINÉ · Último Recordatorio");
 }
@@ -1824,7 +1745,7 @@ function obtenerDomingoCeroHoras() {
   const ahora = new Date();
   const dom = new Date(ahora);
   dom.setDate(ahora.getDate() - ahora.getDay());
-  dom.setHours(0, 0, 0, 0); // Corte exacto Domingo 00:00:00 hs
+  dom.setHours(0, 0, 0, 0);
   return dom;
 }
 
@@ -1852,9 +1773,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
     shareableAppUrl,
   ]);
 
-  // ==========================================================================
-  // PANTALLA DE CARGA INICIAL
-  // ==========================================================================
   if (loadingData) {
     return (
       <div className="min-h-screen bg-[#090D16] text-white flex flex-col items-center justify-center p-6">
@@ -1867,16 +1785,11 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
     );
   }
 
-  // ==========================================================================
-  // RENDERIZADO PRINCIPAL
-  // ==========================================================================
   return (
     <div className="min-h-screen bg-[#090D16] text-slate-100 font-sans selection:bg-[#1D9AD6]/30 relative overflow-x-hidden">
-      {/* Luces ambientales deportivas */}
       <div className="pointer-events-none fixed top-[-130px] left-[-100px] w-96 h-96 rounded-full bg-[#1D9AD6]/12 blur-[120px]" />
       <div className="pointer-events-none fixed bottom-[-130px] right-[-100px] w-96 h-96 rounded-full bg-[#F37021]/10 blur-[120px]" />
 
-      {/* Notificación flotante Toast */}
       {toast && (
         <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md">
           <div
@@ -1896,7 +1809,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
         </div>
       )}
 
-      {/* Modal de Tabla de Posiciones KINÉ */}
       <LeaderboardModal
         isOpen={showLeaderboard}
         onClose={() => setShowLeaderboard(false)}
@@ -1906,7 +1818,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
         highlightPlayerId={currentPlayer?.id || null}
       />
 
-      {/* HEADER SUPERIOR */}
       <header className="sticky top-0 z-30 bg-[#090D16]/90 backdrop-blur-xl border-b border-[#26334D]">
         <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
           <button
@@ -1922,7 +1833,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
           </button>
 
           <div className="flex items-center gap-2">
-            {/* Etiqueta de Ciclo Activo + Reinicio Domingo 00:00 hs */}
             <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#182235] border border-[#26334D] text-[11px] text-slate-300">
               <Calendar className="w-3.5 h-3.5 text-[#F37021]" />
               <span>{activeWeek.label} · Reinicio Dom 00:00 hs</span>
@@ -1996,7 +1906,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
         </div>
       </header>
 
-      {/* CONTENIDO PRINCIPAL */}
       <main className="max-w-5xl mx-auto px-4 py-6 pb-16 relative z-10">
         {dbError && (
           <div className="mb-6 p-4 rounded-2xl bg-red-950/50 border border-red-500/30 text-red-200 text-sm flex items-center gap-3">
@@ -2005,12 +1914,8 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
           </div>
         )}
 
-        {/* ==================================================================
-            VISTA 1: INICIO - SELECCIÓN DE LOS 12 JUGADORES
-           ================================================================== */}
         {view === 'home' && (
           <div className="space-y-7">
-            {/* Banner de Bienvenida */}
             <div className="rounded-3xl bg-gradient-to-br from-[#111827] via-[#182235] to-[#0E1525] border border-[#26334D] p-6 sm:p-8 shadow-2xl relative overflow-hidden">
               <div className="absolute top-0 right-0 w-72 h-72 bg-gradient-to-bl from-[#1D9AD6]/15 via-[#F37021]/10 to-transparent rounded-bl-full pointer-events-none" />
 
@@ -2040,7 +1945,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                   </div>
                 </div>
 
-                {/* Esquema de Horarios */}
                 <div className="bg-[#090D16]/85 border border-[#26334D] rounded-2xl p-4 shrink-0 md:w-72 space-y-2.5">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                     <Bell className="w-3.5 h-3.5 text-[#F37021]" />
@@ -2085,7 +1989,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
               </div>
             </div>
 
-            {/* Grilla de los 12 Jugadores */}
             <div>
               <div className="flex items-center justify-between mb-4 px-1">
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -2168,137 +2071,130 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
           </div>
         )}
 
-        {/* ==================================================================
-        VISTA 2: TECLADO PIN + OPCIÓN "RECORDARME EN ESTE CELULAR"
-       ================================================================== */}
-    {(view === 'pin_player' || view === 'pin_admin') && (
-      <div className="max-w-sm mx-auto mt-3">
-        <div className="rounded-3xl bg-[#111827] border border-[#26334D] p-6 sm:p-7 shadow-2xl text-center">
-          <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-gradient-to-br from-[#1D9AD6]/20 to-[#F37021]/20 border border-[#1D9AD6]/40 mb-3">
-            {view === 'pin_admin' ? (
-              <ShieldCheck className="w-7 h-7 text-[#1D9AD6]" />
-            ) : (
-              <Lock className="w-7 h-7 text-[#F37021]" />
-            )}
-          </div>
-
-          <div className="text-xs uppercase tracking-widest text-[#5CC3FA] font-semibold">
-            {view === 'pin_admin' ? 'Acceso Staff KINÉ' : 'Acceso Jugador'}
-          </div>
-          <h2 className="text-xl font-bold text-white mt-1">
-            {view === 'pin_admin'
-              ? 'Panel de Administración'
-              : currentPlayer?.name}
-          </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            Ingresá tu PIN de 4 dígitos
-            {view === 'pin_admin' && config.adminPin === '0000'
-              ? ' (PIN inicial: 0000)'
-              : view === 'pin_player' && currentPlayer?.pin === '1234'
-              ? ' (PIN inicial: 1234)'
-              : ''}
-          </p>
-
-          {/* Casilla "Recordarme en este celular" */}
-          {(view === 'pin_player' || view === 'pin_admin') && (
-            <button
-              type="button"
-              onClick={() =>
-                setRememberDeviceCheckbox((prev) => !prev)
-              }
-              className={`mt-4 w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all ${
-                rememberDeviceCheckbox
-                  ? 'bg-[#1D9AD6]/15 border-[#1D9AD6]/50 text-white'
-                  : 'bg-[#090D16] border-[#26334D] text-slate-400'
-              }`}
-            >
-              {rememberDeviceCheckbox ? (
-                <CheckSquare className="w-4 h-4 text-[#1D9AD6] shrink-0" />
-              ) : (
-                <Square className="w-4 h-4 text-slate-500 shrink-0" />
-              )}
-              <div className="leading-tight">
-                <div className="text-xs font-bold">
-                  Recordarme en este celular
-                </div>
-                <div className="text-[10px] text-slate-400">
-                  {view === 'pin_admin'
-                    ? 'Entrá directo al Panel Staff KINÉ sin volver a poner el PIN'
-                    : 'Entrá directo a tu formulario cada domingo sin poner el PIN'}
-                </div>
+        {(view === 'pin_player' || view === 'pin_admin') && (
+          <div className="max-w-sm mx-auto mt-3">
+            <div className="rounded-3xl bg-[#111827] border border-[#26334D] p-6 sm:p-7 shadow-2xl text-center">
+              <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-gradient-to-br from-[#1D9AD6]/20 to-[#F37021]/20 border border-[#1D9AD6]/40 mb-3">
+                {view === 'pin_admin' ? (
+                  <ShieldCheck className="w-7 h-7 text-[#1D9AD6]" />
+                ) : (
+                  <Lock className="w-7 h-7 text-[#F37021]" />
+                )}
               </div>
-            </button>
-          )}
 
-          <div className="flex items-center justify-center gap-3.5 my-5">
-            {[0, 1, 2, 3].map((idx) => {
-              const filled = enteredPin.length > idx;
-              return (
-                <div
-                  key={idx}
-                  className={`w-12 h-14 rounded-2xl border flex items-center justify-center text-2xl font-bold transition-all ${
-                    filled
-                      ? 'bg-[#1D9AD6]/20 border-[#1D9AD6] text-white scale-105 shadow-[0_0_15px_rgba(29,154,214,0.3)]'
-                      : 'bg-[#090D16] border-[#26334D] text-slate-600'
+              <div className="text-xs uppercase tracking-widest text-[#5CC3FA] font-semibold">
+                {view === 'pin_admin' ? 'Acceso Staff KINÉ' : 'Acceso Jugador'}
+              </div>
+              <h2 className="text-xl font-bold text-white mt-1">
+                {view === 'pin_admin'
+                  ? 'Panel de Administración'
+                  : currentPlayer?.name}
+              </h2>
+              <p className="text-xs text-slate-400 mt-1">
+                Ingresá tu PIN de 4 dígitos
+                {view === 'pin_admin' && config.adminPin === '0000'
+                  ? ' (PIN inicial: 0000)'
+                  : view === 'pin_player' && currentPlayer?.pin === '1234'
+                  ? ' (PIN inicial: 1234)'
+                  : ''}
+              </p>
+
+              {(view === 'pin_player' || view === 'pin_admin') && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setRememberDeviceCheckbox((prev) => !prev)
+                  }
+                  className={`mt-4 w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all ${
+                    rememberDeviceCheckbox
+                      ? 'bg-[#1D9AD6]/15 border-[#1D9AD6]/50 text-white'
+                      : 'bg-[#090D16] border-[#26334D] text-slate-400'
                   }`}
                 >
-                  {filled ? '•' : ''}
+                  {rememberDeviceCheckbox ? (
+                    <CheckSquare className="w-4 h-4 text-[#1D9AD6] shrink-0" />
+                  ) : (
+                    <Square className="w-4 h-4 text-slate-500 shrink-0" />
+                  )}
+                  <div className="leading-tight">
+                    <div className="text-xs font-bold">
+                      Recordarme en este celular
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      {view === 'pin_admin'
+                        ? 'Entrá directo al Panel Staff KINÉ sin volver a poner el PIN'
+                        : 'Entrá directo a tu formulario cada domingo sin poner el PIN'}
+                    </div>
+                  </div>
+                </button>
+              )}
+
+              <div className="flex items-center justify-center gap-3.5 my-5">
+                {[0, 1, 2, 3].map((idx) => {
+                  const filled = enteredPin.length > idx;
+                  return (
+                    <div
+                      key={idx}
+                      className={`w-12 h-14 rounded-2xl border flex items-center justify-center text-2xl font-bold transition-all ${
+                        filled
+                          ? 'bg-[#1D9AD6]/20 border-[#1D9AD6] text-white scale-105 shadow-[0_0_15px_rgba(29,154,214,0.3)]'
+                          : 'bg-[#090D16] border-[#26334D] text-slate-600'
+                      }`}
+                    >
+                      {filled ? '•' : ''}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {pinError && (
+                <div className="mb-4 px-3 py-2 rounded-xl bg-red-950/60 border border-red-500/30 text-red-300 text-xs font-medium">
+                  {pinError}
                 </div>
-              );
-            })}
-          </div>
+              )}
 
-          {pinError && (
-            <div className="mb-4 px-3 py-2 rounded-xl bg-red-950/60 border border-red-500/30 text-red-300 text-xs font-medium">
-              {pinError}
+              <div className="grid grid-cols-3 gap-2.5">
+                {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
+                  <button
+                    key={num}
+                    type="button"
+                    onClick={() => handlePinDigit(num)}
+                    className="h-14 rounded-2xl bg-[#182235] hover:bg-[#22304A] active:scale-95 border border-[#26334D] text-lg font-bold text-white transition-all"
+                  >
+                    {num}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEnteredPin('');
+                    setPinError('');
+                    setView('home');
+                  }}
+                  className="h-14 rounded-2xl bg-[#090D16] hover:bg-slate-800 text-xs font-semibold text-slate-400 border border-[#26334D] transition-all"
+                >
+                  Volver
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handlePinDigit('0')}
+                  className="h-14 rounded-2xl bg-[#182235] hover:bg-[#22304A] active:scale-95 border border-[#26334D] text-lg font-bold text-white transition-all"
+                >
+                  0
+                </button>
+                <button
+                  type="button"
+                  onClick={handlePinBackspace}
+                  className="h-14 rounded-2xl bg-[#090D16] hover:bg-slate-800 flex items-center justify-center text-slate-300 border border-[#26334D] active:scale-95 transition-all"
+                  aria-label="Borrar"
+                >
+                  <Delete className="w-5 h-5" />
+                </button>
+              </div>
             </div>
-          )}
-
-          <div className="grid grid-cols-3 gap-2.5">
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
-              <button
-                key={num}
-                type="button"
-                onClick={() => handlePinDigit(num)}
-                className="h-14 rounded-2xl bg-[#182235] hover:bg-[#22304A] active:scale-95 border border-[#26334D] text-lg font-bold text-white transition-all"
-              >
-                {num}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                setEnteredPin('');
-                setPinError('');
-                setView('home');
-              }}
-              className="h-14 rounded-2xl bg-[#090D16] hover:bg-slate-800 text-xs font-semibold text-slate-400 border border-[#26334D] transition-all"
-            >
-              Volver
-            </button>
-            <button
-              type="button"
-              onClick={() => handlePinDigit('0')}
-              className="h-14 rounded-2xl bg-[#182235] hover:bg-[#22304A] active:scale-95 border border-[#26334D] text-lg font-bold text-white transition-all"
-            >
-              0
-            </button>
-            <button
-              type="button"
-              onClick={handlePinBackspace}
-              className="h-14 rounded-2xl bg-[#090D16] hover:bg-slate-800 flex items-center justify-center text-slate-300 border border-[#26334D] active:scale-95 transition-all"
-              aria-label="Borrar"
-            >
-              <Delete className="w-5 h-5" />
-            </button>
           </div>
-        </div>
-      </div>
-    )}
+        )}
 
-        {/* ==================================================================
-            VISTA 3: PERFIL DEL JUGADOR (RACHA + RANKING + FORM + VERIFICACIÓN PUSH)
-           ================================================================== */}
         {view === 'player_dashboard' && currentPlayer && (
           <div className="max-w-3xl mx-auto space-y-5">
             {(() => {
@@ -2312,7 +2208,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
 
               return (
                 <>
-                  {/* BLOQUE DE RACHA SEMANAL (😢 / 👍 / 🔥), TOTAL ANUAL Y ACCESO A TABLA DE POSICIONES */}
                   <div className="rounded-3xl bg-[#182235] border border-[#26334D] p-5 shadow-xl space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2 text-xs text-slate-300">
@@ -2336,7 +2231,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                       </button>
                     </div>
 
-                    {/* 3 Tarjetas Deportivas Compactas */}
                     <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
                       <div
                         className={`p-3.5 rounded-2xl border ${streakBadge.cardBorderClass}`}
@@ -2385,7 +2279,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                       </button>
                     </div>
 
-                    {/* Mensaje motivador dinámico según la racha (0 -> 😢, 1-3 -> 👍, 4+ -> 🔥) */}
                     <div className="px-3.5 py-2 rounded-xl bg-[#090D16]/70 border border-[#26334D] flex items-center justify-between gap-2 text-xs">
                       <span className="text-slate-300">
                         <strong className={streakBadge.textClass}>
@@ -2396,7 +2289,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                     </div>
                   </div>
 
-                  {/* TARJETA PRINCIPAL DEL FORMULARIO SEMANAL */}
                   <div className="rounded-3xl bg-[#111827] border border-[#26334D] p-6 sm:p-8 shadow-2xl relative overflow-hidden">
                     <div
                       className={`absolute top-0 left-0 right-0 h-1.5 ${
@@ -2464,7 +2356,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                         )}
                       </div>
                     ) : (
-                      /* CELEBRACIÓN DE FORMULARIO RECIBIDO Y RACHA ACTUALIZADA */
                       <div className="mt-6 p-6 sm:p-8 rounded-2xl bg-gradient-to-br from-emerald-950/40 via-[#182235] to-[#090D16] border border-emerald-500/35 text-center space-y-4">
                         <div
                           className={`w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center mx-auto ${
@@ -2521,7 +2412,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                     )}
                   </div>
 
-                  {/* BLOQUE DE CONTROL Y VERIFICACIÓN DE NOTIFICACIONES PUSH EN EL CELULAR */}
                   <div className="rounded-3xl bg-[#182235] border border-[#26334D] p-6">
                     <div className="flex flex-col sm:flex-row items-start gap-4">
                       <div
@@ -2561,7 +2451,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                           )}
                         </div>
 
-                        {/* Guía especial automática si entra desde un iPhone sin instalar en pantalla de inicio */}
                         {deviceInfo.isIOS && !deviceInfo.isStandalone && (
                           <div className="p-3.5 rounded-2xl bg-[#090D16] border border-[#1D9AD6]/40 text-xs text-slate-300 leading-relaxed">
                             <strong className="text-[#5CC3FA]">
@@ -2569,7 +2458,7 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                             </strong>{' '}
                             Para que Apple habilite las notificaciones Push, primero tocá el ícono{' '}
                             <strong className="text-white">Compartir</strong> de Safari y elegí{' '}
-                            <strong className="text-white">"Agregar a inicio"</strong>. Luego abrí KINÉ desde ese ícono y presioná el botón de abajo.
+                            <strong className="text-white">&quot;Agregar a inicio&quot;</strong>. Luego abrí KINÉ desde ese ícono y presioná el botón de abajo.
                           </div>
                         )}
 
@@ -2623,12 +2512,8 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
           </div>
         )}
 
-        {/* ==================================================================
-            VISTA 4: PANEL DE ADMINISTRACIÓN "STAFF KINÉ"
-           ================================================================== */}
         {view === 'admin_dashboard' && (
           <div className="space-y-6">
-            {/* Cabecera Ejecutiva + Contadores de Respuestas y de Celulares con Push Activo */}
             <div className="rounded-3xl bg-[#111827] border border-[#26334D] p-6 shadow-2xl">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                 <div className="space-y-2">
@@ -2664,7 +2549,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                   </div>
                 </div>
 
-                {/* Dos tarjetas métricas: Respuestas de la semana + Notificaciones Push activas */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:w-[460px]">
                   <div className="bg-[#090D16] border border-[#26334D] rounded-2xl p-4">
                     <div className="flex items-center justify-between text-xs mb-2">
@@ -2711,7 +2595,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                 </div>
               </div>
 
-              {/* Pestañas del Panel Staff */}
               <div className="mt-6 pt-4 border-t border-[#26334D] flex flex-wrap gap-2">
                 {[
                   {
@@ -2766,13 +2649,9 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
               </div>
             </div>
 
-            {/* --------------------------------------------------------------
-                PESTAÑA 1: JUGADORES, WHATSAPP 1-CLIC, RACHA Y ESTADO PUSH
-               -------------------------------------------------------------- */}
             {adminTab === 'players' && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  {/* Filtro rápido Todos / Pendientes / Completados */}
                   <div className="inline-flex p-1 rounded-xl bg-[#111827] border border-[#26334D]">
                     {[
                       { id: 'all', label: `Todos (${stats.total})` },
@@ -2869,7 +2748,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                             </button>
                           </div>
 
-                          {/* Indicadores de Verificación Push + Teléfono WhatsApp */}
                           <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
                             {player.pushEnabled ? (
                               <span
@@ -2917,7 +2795,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                             </div>
                           )}
 
-                          {/* Link Google Form */}
                           <div className="mt-2.5 p-2.5 rounded-xl bg-[#090D16] border border-[#26334D] flex items-center justify-between gap-2">
                             <div className="truncate text-xs text-slate-400 font-mono">
                               {player.formUrl || 'Sin link configurado'}
@@ -2934,7 +2811,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                           </div>
                         </div>
 
-                        {/* Botonera: Editar Jugador + Botón WhatsApp 1-Clic (destacado en esmeralda para Pendientes) */}
                         <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-[#26334D]">
                           <button
                             type="button"
@@ -2978,9 +2854,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
               </div>
             )}
 
-            {/* --------------------------------------------------------------
-                PESTAÑA 2: EDITOR EN VIVO DE TEXTOS ESCRITOS
-               -------------------------------------------------------------- */}
             {adminTab === 'texts' && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <form
@@ -3010,7 +2883,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                     </button>
                   </div>
 
-                  {/* 1. Marca e Inicio */}
                   <div className="space-y-3.5">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#5CC3FA]">
                       1. Marca y Pantalla de Inicio
@@ -3068,7 +2940,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                     </div>
                   </div>
 
-                  {/* 2. Perfil del Jugador */}
                   <div className="space-y-3.5 pt-4 border-t border-[#26334D]">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#5CC3FA]">
                       2. Perfil del Jugador (Pendiente y Completado)
@@ -3217,7 +3088,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                     </div>
                   </div>
 
-                  {/* 3. Mensajes Push / WhatsApp */}
                   <div className="space-y-3.5 pt-4 border-t border-[#26334D]">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#F37021]">
                       3. Textos de Notificaciones (Domingo / Lunes / Martes)
@@ -3286,7 +3156,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                   </button>
                 </form>
 
-                {/* Vista Previa en Vivo */}
                 <div className="lg:col-span-5">
                   <div className="rounded-3xl bg-[#111827] border border-[#26334D] p-5 sticky top-24 space-y-4">
                     <div className="flex items-center justify-between">
@@ -3394,9 +3263,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
               </div>
             )}
 
-            {/* --------------------------------------------------------------
-                PESTAÑA 3: COMPARTIR / INSTALAR EN CELULARES
-               -------------------------------------------------------------- */}
             {adminTab === 'share' && (
               <div className="rounded-3xl bg-[#111827] border border-[#26334D] p-6 space-y-6">
                 <div>
@@ -3407,7 +3273,7 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                     Enviar la App a los 12 jugadores y asegurar que activen Push
                   </h2>
                   <p className="text-xs text-slate-400 mt-1 max-w-3xl leading-relaxed">
-                    Copiá el mensaje de bienvenida de abajo y pegalo en el grupo de WhatsApp del equipo. Cuando cada jugador entra y toca <strong className="text-white">"Activar Notificaciones Push"</strong>, en tu pestaña de Jugadores vas a ver cambiar su estado a <strong className="text-emerald-400">Push Activo</strong>.
+                    Copiá el mensaje de bienvenida de abajo y pegalo en el grupo de WhatsApp del equipo. Cuando cada jugador entra y toca <strong className="text-white">&quot;Activar Notificaciones Push&quot;</strong>, en tu pestaña de Jugadores vas a ver cambiar su estado a <strong className="text-emerald-400">Push Activo</strong>.
                   </p>
                 </div>
 
@@ -3502,16 +3368,13 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                       <span>Cómo verificar tus 12 jugadores</span>
                     </h3>
                     <p className="text-xs text-slate-300 leading-relaxed">
-                      Arriba a la derecha de este panel ves el contador <strong className="text-white">"Notificaciones Activas: X/12 celulares"</strong>. Al que figure <em>"Push Sin Activar"</em> podés pedirle en el consultorio que toque el botón naranja en su perfil, o mandarle el recordatorio con el botón verde de <strong className="text-emerald-400">WhatsApp en 1 clic</strong>.
+                      Arriba a la derecha de este panel ves el contador <strong className="text-white">&quot;Notificaciones Activas: X/12 celulares&quot;</strong>. Al que figure <em>&quot;Push Sin Activar&quot;</em> podés pedirle en el consultorio que toque el botón naranja en su perfil, o mandarle el recordatorio con el botón verde de <strong className="text-emerald-400">WhatsApp en 1 clic</strong>.
                     </p>
                   </div>
                 </div>
               </div>
             )}
 
-            {/* --------------------------------------------------------------
-                PESTAÑA 4: AUTOMATIZACIÓN PUSH (DOM 19HS / LUN 17HS / MAR 8HS)
-               -------------------------------------------------------------- */}
             {adminTab === 'automation' && (
               <div className="rounded-3xl bg-[#111827] border border-[#26334D] p-6 space-y-6">
                 <div className="border-b border-[#26334D] pb-5">
@@ -3526,7 +3389,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                   </p>
                 </div>
 
-                {/* Conector directo de OneSignal App ID guardado en Firestore */}
                 <div className="p-5 rounded-2xl bg-[#090D16] border border-[#26334D] flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
                   <div className="flex-1">
                     <label className="block text-xs font-bold text-[#5CC3FA] mb-1.5">
@@ -3549,7 +3411,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                   </button>
                 </div>
 
-                {/* Cronograma visual de las 4 ventanas automáticas de la semana */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div className="p-3.5 rounded-2xl bg-[#182235] border border-emerald-500/30">
                     <div className="text-[11px] font-bold text-emerald-400 uppercase">
@@ -3619,7 +3480,7 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                       3. Tres relojes semanales
                     </div>
                     <p className="text-xs text-slate-400 leading-relaxed">
-                      En "Activadores" programá: Domingo 19hs, Lunes 17hs y Martes 8am. Solo notificará a quienes sigan pendientes desde el Domingo 00:00 hs.
+                      En &quot;Activadores&quot; programá: Domingo 19hs, Lunes 17hs y Martes 8am. Solo notificará a quienes sigan pendientes desde el Domingo 00:00 hs.
                     </p>
                   </div>
                 </div>
@@ -3661,9 +3522,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
               </div>
             )}
 
-            {/* --------------------------------------------------------------
-                PESTAÑA 5: HORARIOS, SEGURIDAD E HISTORIAL DE CIERRES SEMANALES
-               -------------------------------------------------------------- */}
             {adminTab === 'settings' && (
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <form
@@ -3675,7 +3533,7 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                       Horarios Semanales y PIN Staff
                     </h2>
                     <p className="text-xs text-slate-400 mt-0.5">
-                      El reinicio de estados a "Pendiente" ocurre automáticamente cada <strong className="text-slate-200">Domingo a las 00:00 hs</strong>. Acá ajustás los horarios de aviso:
+                      El reinicio de estados a &quot;Pendiente&quot; ocurre automáticamente cada <strong className="text-slate-200">Domingo a las 00:00 hs</strong>. Acá ajustás los horarios de aviso:
                     </p>
                   </div>
 
@@ -3774,7 +3632,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                   </div>
                 </form>
 
-                {/* Historial de semanas archivadas automáticamente cada Domingo 00:00 hs */}
                 <div className="lg:col-span-6 rounded-3xl bg-[#111827] border border-[#26334D] p-6 space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
@@ -3822,9 +3679,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
         )}
       </main>
 
-      {/* ====================================================================
-          MODAL EDITAR JUGADOR (NOMBRE, PIN, WHATSAPP, FORM, RACHA Y TOTAL AÑO)
-         ==================================================================== */}
       {editingPlayer && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-lg rounded-3xl bg-[#111827] border border-[#26334D] p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
@@ -3946,7 +3800,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                 </div>
               </div>
 
-              {/* Ajuste manual de Racha Actual y Total de Semanas en el Año */}
               <div className="p-4 rounded-2xl bg-[#182235] border border-[#26334D] space-y-3">
                 <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
                   <Trophy className="w-3.5 h-3.5 text-[#F37021]" />
