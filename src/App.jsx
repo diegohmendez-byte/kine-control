@@ -2169,132 +2169,132 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
         )}
 
         {/* ==================================================================
-            VISTA 2: TECLADO PIN + OPCIÓN "RECORDARME EN ESTE CELULAR"
-           ================================================================== */}
-        {(view === 'pin_player' || view === 'pin_admin') && (
-          <div className="max-w-sm mx-auto mt-3">
-            <div className="rounded-3xl bg-[#111827] border border-[#26334D] p-6 sm:p-7 shadow-2xl text-center">
-              <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-gradient-to-br from-[#1D9AD6]/20 to-[#F37021]/20 border border-[#1D9AD6]/40 mb-3">
-                {view === 'pin_admin' ? (
-                  <ShieldCheck className="w-7 h-7 text-[#1D9AD6]" />
-                ) : (
-                  <Lock className="w-7 h-7 text-[#F37021]" />
-                )}
-              </div>
+        VISTA 2: TECLADO PIN + OPCIÓN "RECORDARME EN ESTE CELULAR"
+       ================================================================== */}
+    {(view === 'pin_player' || view === 'pin_admin') && (
+      <div className="max-w-sm mx-auto mt-3">
+        <div className="rounded-3xl bg-[#111827] border border-[#26334D] p-6 sm:p-7 shadow-2xl text-center">
+          <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center bg-gradient-to-br from-[#1D9AD6]/20 to-[#F37021]/20 border border-[#1D9AD6]/40 mb-3">
+            {view === 'pin_admin' ? (
+              <ShieldCheck className="w-7 h-7 text-[#1D9AD6]" />
+            ) : (
+              <Lock className="w-7 h-7 text-[#F37021]" />
+            )}
+          </div>
 
-              <div className="text-xs uppercase tracking-widest text-[#5CC3FA] font-semibold">
-                {view === 'pin_admin' ? 'Acceso Staff KINÉ' : 'Acceso Jugador'}
-              </div>
-              <h2 className="text-xl font-bold text-white mt-1">
-                {view === 'pin_admin'
-                  ? 'Panel de Administración'
-                  : currentPlayer?.name}
-              </h2>
-              <p className="text-xs text-slate-400 mt-1">
-                Ingresá tu PIN de 4 dígitos
-                {view === 'pin_admin' && config.adminPin === '0000'
-                  ? ' (PIN inicial: 0000)'
-                  : view === 'pin_player' && currentPlayer?.pin === '1234'
-                  ? ' (PIN inicial: 1234)'
-                  : ''}
-              </p>
+          <div className="text-xs uppercase tracking-widest text-[#5CC3FA] font-semibold">
+            {view === 'pin_admin' ? 'Acceso Staff KINÉ' : 'Acceso Jugador'}
+          </div>
+          <h2 className="text-xl font-bold text-white mt-1">
+            {view === 'pin_admin'
+              ? 'Panel de Administración'
+              : currentPlayer?.name}
+          </h2>
+          <p className="text-xs text-slate-400 mt-1">
+            Ingresá tu PIN de 4 dígitos
+            {view === 'pin_admin' && config.adminPin === '0000'
+              ? ' (PIN inicial: 0000)'
+              : view === 'pin_player' && currentPlayer?.pin === '1234'
+              ? ' (PIN inicial: 1234)'
+              : ''}
+          </p>
 
           {/* Casilla "Recordarme en este celular" */}
-              {(view === 'pin_player' || view === 'pin_admin') && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setRememberDeviceCheckbox((prev) => !prev)
-                  }
-                  className={`mt-4 w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all ${
-                    rememberDeviceCheckbox
-                      ? 'bg-[#1D9AD6]/15 border-[#1D9AD6]/50 text-white'
-                      : 'bg-[#090D16] border-[#26334D] text-slate-400'
+          {(view === 'pin_player' || view === 'pin_admin') && (
+            <button
+              type="button"
+              onClick={() =>
+                setRememberDeviceCheckbox((prev) => !prev)
+              }
+              className={`mt-4 w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all ${
+                rememberDeviceCheckbox
+                  ? 'bg-[#1D9AD6]/15 border-[#1D9AD6]/50 text-white'
+                  : 'bg-[#090D16] border-[#26334D] text-slate-400'
+              }`}
+            >
+              {rememberDeviceCheckbox ? (
+                <CheckSquare className="w-4 h-4 text-[#1D9AD6] shrink-0" />
+              ) : (
+                <Square className="w-4 h-4 text-slate-500 shrink-0" />
+              )}
+              <div className="leading-tight">
+                <div className="text-xs font-bold">
+                  Recordarme en este celular
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  {view === 'pin_admin'
+                    ? 'Entrá directo al Panel Staff KINÉ sin volver a poner el PIN'
+                    : 'Entrá directo a tu formulario cada domingo sin poner el PIN'}
+                </div>
+              </div>
+            </button>
+          )}
+
+          <div className="flex items-center justify-center gap-3.5 my-5">
+            {[0, 1, 2, 3].map((idx) => {
+              const filled = enteredPin.length > idx;
+              return (
+                <div
+                  key={idx}
+                  className={`w-12 h-14 rounded-2xl border flex items-center justify-center text-2xl font-bold transition-all ${
+                    filled
+                      ? 'bg-[#1D9AD6]/20 border-[#1D9AD6] text-white scale-105 shadow-[0_0_15px_rgba(29,154,214,0.3)]'
+                      : 'bg-[#090D16] border-[#26334D] text-slate-600'
                   }`}
                 >
-                  {rememberDeviceCheckbox ? (
-                    <CheckSquare className="w-4 h-4 text-[#1D9AD6] shrink-0" />
-                  ) : (
-                    <Square className="w-4 h-4 text-slate-500 shrink-0" />
-                  )}
-                  <div className="leading-tight">
-                    <div className="text-xs font-bold">
-                      Recordarme en este celular
-                    </div>
-                    <div className="text-[10px] text-slate-400">
-                      {view === 'pin_admin'
-                        ? 'Entrá directo al Panel Staff KINÉ sin volver a poner el PIN'
-                        : 'Entrá directo a tu formulario cada domingo sin poner el PIN'}
-                    </div>
-                  </div>
-                </button>
-              )}
-
-              <div className="flex items-center justify-center gap-3.5 my-5">
-                {[0, 1, 2, 3].map((idx) => {
-                  const filled = enteredPin.length > idx;
-                  return (
-                    <div
-                      key={idx}
-                      className={`w-12 h-14 rounded-2xl border flex items-center justify-center text-2xl font-bold transition-all ${
-                        filled
-                          ? 'bg-[#1D9AD6]/20 border-[#1D9AD6] text-white scale-105 shadow-[0_0_15px_rgba(29,154,214,0.3)]'
-                          : 'bg-[#090D16] border-[#26334D] text-slate-600'
-                      }`}
-                    >
-                      {filled ? '•' : ''}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {pinError && (
-                <div className="mb-4 px-3 py-2 rounded-xl bg-red-950/60 border border-red-500/30 text-red-300 text-xs font-medium">
-                  {pinError}
+                  {filled ? '•' : ''}
                 </div>
-              )}
-              
-              <div className="grid grid-cols-3 gap-2.5">
-                {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    onClick={() => handlePinDigit(num)}
-                    className="h-14 rounded-2xl bg-[#182235] hover:bg-[#22304A] active:scale-95 border border-[#26334D] text-lg font-bold text-white transition-all"
-                  >
-                    {num}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEnteredPin('');
-                    setPinError('');
-                    setView('home');
-                  }}
-                  className="h-14 rounded-2xl bg-[#090D16] hover:bg-slate-800 text-xs font-semibold text-slate-400 border border-[#26334D] transition-all"
-                >
-                  Volver
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handlePinDigit('0')}
-                  className="h-14 rounded-2xl bg-[#182235] hover:bg-[#22304A] active:scale-95 border border-[#26334D] text-lg font-bold text-white transition-all"
-                >
-                  0
-                </button>
-                <button
-                  type="button"
-                  onClick={handlePinBackspace}
-                  className="h-14 rounded-2xl bg-[#090D16] hover:bg-slate-800 flex items-center justify-center text-slate-300 border border-[#26334D] active:scale-95 transition-all"
-                  aria-label="Borrar"
-                >
-                  <Delete className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
+              );
+            })}
           </div>
-        )}
+
+          {pinError && (
+            <div className="mb-4 px-3 py-2 rounded-xl bg-red-950/60 border border-red-500/30 text-red-300 text-xs font-medium">
+              {pinError}
+            </div>
+          )}
+
+          <div className="grid grid-cols-3 gap-2.5">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
+              <button
+                key={num}
+                type="button"
+                onClick={() => handlePinDigit(num)}
+                className="h-14 rounded-2xl bg-[#182235] hover:bg-[#22304A] active:scale-95 border border-[#26334D] text-lg font-bold text-white transition-all"
+              >
+                {num}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setEnteredPin('');
+                setPinError('');
+                setView('home');
+              }}
+              className="h-14 rounded-2xl bg-[#090D16] hover:bg-slate-800 text-xs font-semibold text-slate-400 border border-[#26334D] transition-all"
+            >
+              Volver
+            </button>
+            <button
+              type="button"
+              onClick={() => handlePinDigit('0')}
+              className="h-14 rounded-2xl bg-[#182235] hover:bg-[#22304A] active:scale-95 border border-[#26334D] text-lg font-bold text-white transition-all"
+            >
+              0
+            </button>
+            <button
+              type="button"
+              onClick={handlePinBackspace}
+              className="h-14 rounded-2xl bg-[#090D16] hover:bg-slate-800 flex items-center justify-center text-slate-300 border border-[#26334D] active:scale-95 transition-all"
+              aria-label="Borrar"
+            >
+              <Delete className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
 
         {/* ==================================================================
             VISTA 3: PERFIL DEL JUGADOR (RACHA + RANKING + FORM + VERIFICACIÓN PUSH)
