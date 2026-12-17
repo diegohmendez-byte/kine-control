@@ -726,6 +726,13 @@ export default function App() {
       return '';
     }
   });
+  const [rememberedAdmin, setRememberedAdmin] = useState(() => {
+    try {
+      return window.localStorage.getItem('kine_remembered_admin') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const hasAutoLoggedRef = useRef(false);
   const rolloverRunningRef = useRef(false);
 
@@ -944,21 +951,23 @@ export default function App() {
   // --------------------------------------------------------------------------
   // 3. AUTO-LOGIN SI EL JUGADOR ELIGIÓ "RECORDARME EN ESTE CELULAR"
   // --------------------------------------------------------------------------
-  useEffect(() => {
-    if (
-      !loadingData &&
-      players.length > 0 &&
-      rememberedPlayerId &&
-      !hasAutoLoggedRef.current
-    ) {
-      const found = players.find((p) => p.id === rememberedPlayerId);
-      if (found) {
+ useEffect(() => {
+    if (!loadingData && players.length > 0 && !hasAutoLoggedRef.current) {
+      if (rememberedAdmin) {
         hasAutoLoggedRef.current = true;
-        setSelectedPlayerId(found.id);
-        setView('player_dashboard');
+        setView('admin_dashboard');
+        return;
+      }
+      if (rememberedPlayerId) {
+        const found = players.find((p) => p.id === rememberedPlayerId);
+        if (found) {
+          hasAutoLoggedRef.current = true;
+          setSelectedPlayerId(found.id);
+          setView('player_dashboard');
+        }
       }
     }
-  }, [loadingData, players, rememberedPlayerId]);
+  }, [loadingData, players, rememberedPlayerId, rememberedAdmin]);
 
   // --------------------------------------------------------------------------
   // 4. CIERRE Y REINICIO AUTOMÁTICO CADA DOMINGO A LAS 00:00 HS
@@ -1311,14 +1320,11 @@ export default function App() {
       if (pinToCheck === (currentPlayer.pin || '1234')) {
         if (rememberDeviceCheckbox) {
           try {
-            window.localStorage.setItem(
-              'kine_remembered_player',
-              currentPlayer.id
-            );
+            window.localStorage.setItem('kine_remembered_player', currentPlayer.id);
+            window.localStorage.removeItem('kine_remembered_admin');
             setRememberedPlayerId(currentPlayer.id);
-          } catch {
-            // Ignorar si cookies/storage están restringidos
-          }
+            setRememberedAdmin(false);
+          } catch {}
         } else {
           try {
             window.localStorage.removeItem('kine_remembered_player');
@@ -1336,6 +1342,17 @@ export default function App() {
       }
     } else if (view === 'pin_admin') {
       if (pinToCheck === (config.adminPin || '0000')) {
+        if (rememberDeviceCheckbox) {
+          try {
+            window.localStorage.setItem('kine_remembered_admin', 'true');
+            setRememberedAdmin(true);
+          } catch {}
+        } else {
+          try {
+            window.localStorage.removeItem('kine_remembered_admin');
+            setRememberedAdmin(false);
+          } catch {}
+        }
         setEnteredPin('');
         setPinError('');
         setView('admin_dashboard');
@@ -1346,15 +1363,26 @@ export default function App() {
     }
   };
 
-  const handleLogoutOrSwitchPlayer = () => {
+  // Vuelve a la pantalla de inicio SIN borrar el PIN recordado
+  const handleBackToHome = () => {
+    setEnteredPin('');
+    setPinError('');
+    setView('home');
+  };
+
+  // Solo si alguien quiere olvidar el PIN guardado en ese teléfono a propósito
+  const handleForgetDevice = () => {
     try {
       window.localStorage.removeItem('kine_remembered_player');
+      window.localStorage.removeItem('kine_remembered_admin');
     } catch {}
     setRememberedPlayerId('');
+    setRememberedAdmin(false);
     setEnteredPin('');
     setPinError('');
     setSelectedPlayerId(null);
     setView('home');
+    showToast('Se olvidó el PIN guardado en este teléfono.');
   };
 
   // --------------------------------------------------------------------------
@@ -1883,12 +1911,7 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
         <div className="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => {
-              if (view === 'player_dashboard' && rememberedPlayerId) return;
-              setEnteredPin('');
-              setPinError('');
-              setView('home');
-            }}
+            onClick={handleBackToHome}
             className="text-left focus:outline-none"
           >
             <KineLogo
@@ -1921,7 +1944,12 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                   onClick={() => {
                     setEnteredPin('');
                     setPinError('');
-                    setView('pin_admin');
+                    if (rememberedAdmin) {
+                      setView('admin_dashboard');
+                    } else {
+                      setRememberDeviceCheckbox(true);
+                      setView('pin_admin');
+                    }
                   }}
                   className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#182235] hover:bg-[#202E46] border border-[#26334D] hover:border-[#1D9AD6]/60 text-xs font-semibold text-slate-200 transition-all"
                 >
@@ -1931,33 +1959,37 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
               </>
             )}
 
-            {view === 'player_dashboard' && (
-              <button
-                type="button"
-                onClick={handleLogoutOrSwitchPlayer}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#182235] hover:bg-[#202E46] border border-[#26334D] text-xs font-semibold text-slate-300 transition-all"
-                title="Olvidar este jugador en el celular y volver a la lista"
-              >
-                <LogOut className="w-3.5 h-3.5 text-[#F37021]" />
-                <span>Cambiar jugador / Salir</span>
-              </button>
+            {(view === 'player_dashboard' || view === 'admin_dashboard') && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleBackToHome}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#182235] hover:bg-[#202E46] border border-[#26334D] text-xs font-semibold text-slate-200 transition-all"
+                >
+                  <span>← Volver al inicio</span>
+                </button>
+
+                {((view === 'player_dashboard' && rememberedPlayerId === currentPlayer?.id) ||
+                  (view === 'admin_dashboard' && rememberedAdmin)) && (
+                  <button
+                    type="button"
+                    onClick={handleForgetDevice}
+                    className="p-2 rounded-xl bg-[#090D16] hover:bg-slate-800 border border-[#26334D] text-slate-400 hover:text-red-300 transition-all"
+                    title="Olvidar mi PIN guardado en este teléfono"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </>
             )}
 
-            {(view === 'pin_player' ||
-              view === 'pin_admin' ||
-              view === 'admin_dashboard') && (
+            {(view === 'pin_player' || view === 'pin_admin') && (
               <button
                 type="button"
-                onClick={() => {
-                  setEnteredPin('');
-                  setPinError('');
-                  setSelectedPlayerId(null);
-                  setView('home');
-                }}
+                onClick={handleBackToHome}
                 className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#182235] hover:bg-[#202E46] border border-[#26334D] text-xs font-semibold text-slate-300 transition-all"
               >
-                <LogOut className="w-4 h-4 text-[#F37021]" />
-                <span>Salir</span>
+                <span>← Volver al inicio</span>
               </button>
             )}
           </div>
@@ -2076,8 +2108,14 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                         setSelectedPlayerId(player.id);
                         setEnteredPin('');
                         setPinError('');
-                        setRememberDeviceCheckbox(true);
-                        setView('pin_player');
+                        if (rememberedPlayerId === player.id) {
+                          setJustAutoCompleted(false);
+                          setShowFormAgain(false);
+                          setView('player_dashboard');
+                        } else {
+                          setRememberDeviceCheckbox(true);
+                          setView('pin_player');
+                        }
                       }}
                       className="group text-left p-4 rounded-2xl bg-[#182235] hover:bg-[#1E2B42] border border-[#26334D] hover:border-[#1B9AD6] transition-all duration-200 flex items-center justify-between shadow-lg"
                     >
@@ -2162,12 +2200,35 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
               </p>
 
               {/* Casilla "Recordarme en este celular" (Solo para Jugadores, activada por defecto) */}
-              {view === 'pin_player' && (
+              {(view === 'pin_player' || view === 'pin_admin') && (
                 <button
                   type="button"
                   onClick={() =>
                     setRememberDeviceCheckbox((prev) => !prev)
                   }
+                  className={`mt-4 w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all ${
+                    rememberDeviceCheckbox
+                      ? 'bg-[#1D9AD6]/15 border-[#1D9AD6]/50 text-white'
+                      : 'bg-[#090D16] border-[#26334D] text-slate-400'
+                  }`}
+                >
+                  {rememberDeviceCheckbox ? (
+                    <CheckSquare className="w-4 h-4 text-[#1D9AD6] shrink-0" />
+                  ) : (
+                    <Square className="w-4 h-4 text-slate-500 shrink-0" />
+                  )}
+                  <div className="leading-tight">
+                    <div className="text-xs font-bold">
+                      Recordarme en este celular
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      {view === 'pin_admin'
+                        ? 'Entrá directo al Panel Staff KINÉ sin volver a poner el PIN'
+                        : 'Entrá directo a tu formulario cada domingo sin poner el PIN'}
+                    </div>
+                  </div>
+                </button>
+              )}
                   className={`mt-4 w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all ${
                     rememberDeviceCheckbox
                       ? 'bg-[#1D9AD6]/15 border-[#1D9AD6]/50 text-white'
