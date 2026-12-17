@@ -41,7 +41,6 @@ import {
   Type,
   RotateCcw,
   Eye,
-  Layers,
   Download,
   Flame,
   Trophy,
@@ -82,12 +81,12 @@ const DEFAULT_TEXTS = {
   pendingBadge: 'PENDIENTE ESTA SEMANA',
   pendingCardTitle: 'Formulario de Monitoreo Semanal',
   pendingInstruction:
-    'Completá el formulario a continuación. Al presionar Enviar al final del cuestionario, quedará registrado automáticamente y sumará +1 a tu racha.',
+    'Completá todas las secciones de tu cuestionario, presioná "Enviar" al final del formulario y luego tocá el botón verde de abajo para sumar +1 a tu racha.',
   openFormButton: '¿Problemas de carga? Abrir externo',
   completedBadge: 'AL DÍA',
   completedTitle: '¡Formulario recibido y racha actualizada!',
   completedMessage:
-    'Tu registro de esta semana ya fue guardado automáticamente. ¡Excelente compromiso con tu entrenamiento!',
+    'Tu registro de esta semana ya fue guardado. ¡Excelente compromiso con tu entrenamiento!',
   notifSunday:
     'Hola {nombre}, ya está disponible tu formulario semanal de KINÉ. Ingresá a la app para completarlo y mantener tu racha.',
   notifMonday:
@@ -353,7 +352,7 @@ const DEFAULT_CONFIG = {
 };
 
 // ============================================================================
-// COMPONENTE IFRAME CON DETECCIÓN AUTOMÁTICA DE ENVÍO (SIN BOTÓN EXTRA)
+// COMPONENTE IFRAME APTO PARA FORMULARIOS CON SECCIONES VARIABLES / DINÁMICAS
 // ============================================================================
 const AutoDetectGoogleForm = ({
   player,
@@ -362,41 +361,33 @@ const AutoDetectGoogleForm = ({
 }) => {
   const [iframeLoads, setIframeLoads] = useState(0);
   const [iframeReady, setIframeReady] = useState(false);
-  const requiredPages = Math.max(1, Number(player.formPages) || 1);
-  const hasTriggeredRef = useRef(false);
+  const [openedExternal, setOpenedExternal] = useState(false);
 
   useEffect(() => {
     setIframeLoads(0);
     setIframeReady(false);
-    hasTriggeredRef.current = false;
+    setOpenedExternal(false);
   }, [player.id, player.formUrl]);
 
   const handleIframeLoad = () => {
     setIframeReady(true);
-    setIframeLoads((prev) => {
-      const nextCount = prev + 1;
-      if (nextCount > requiredPages && !hasTriggeredRef.current) {
-        hasTriggeredRef.current = true;
-        onAutoCompleted();
-      }
-      return nextCount;
-    });
+    setIframeLoads((prev) => prev + 1);
   };
 
   const embedUrl = getEmbeddableFormUrl(player.formUrl);
   const isPlaceholderUrl =
     !player.formUrl || player.formUrl.includes('1FAIpQLSc_ejemplo_individual');
 
+  // Se habilita cuando el jugador avanzó/envió dentro del form (2+ cargas) o si lo abrió externo
+  const canConfirmSubmission = iframeLoads >= 2 || openedExternal;
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-[#090D16] border border-[#26334D] text-xs">
         <div className="flex items-center gap-2 text-sky-300 font-medium">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
           <span>
-            Detección automática activa
-            {requiredPages > 1
-              ? ` · Sección ${Math.min(iframeLoads || 1, requiredPages)} de ${requiredPages}`
-              : ' · Suma +1 a tu racha apenas tocás "Enviar"'}
+            1° Tocá &quot;Enviar&quot; al final del cuestionario · 2° Confirmá abajo tu racha
           </span>
         </div>
 
@@ -404,6 +395,7 @@ const AutoDetectGoogleForm = ({
           href={player.formUrl}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={() => setOpenedExternal(true)}
           className="inline-flex items-center gap-1.5 text-slate-400 hover:text-white font-medium underline decoration-[#1D9AD6]"
         >
           <span>{openButtonLabel}</span>
@@ -422,7 +414,7 @@ const AutoDetectGoogleForm = ({
             </h4>
             <p className="text-xs text-slate-400 leading-relaxed">
               Desde <strong className="text-slate-200">Staff KINÉ</strong> pegá el link del Google Form individual de{' '}
-              <strong className="text-white">{player.name}</strong>. Podés probar ahora mismo cómo sube automáticamente su racha y posición:
+              <strong className="text-white">{player.name}</strong>.
             </p>
           </div>
           <button
@@ -431,24 +423,55 @@ const AutoDetectGoogleForm = ({
             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#1D9AD6] to-[#29B6F6] hover:brightness-110 text-white text-xs font-bold shadow-lg transition-all"
           >
             <Sparkles className="w-4 h-4" />
-            <span>Simular envío de Google Form (+1 Racha automática)</span>
+            <span>Simular envío de Google Form (+1 Racha)</span>
           </button>
         </div>
       ) : (
-        <div className="relative rounded-2xl overflow-hidden border border-[#26334D] bg-white shadow-2xl">
-          {!iframeReady && (
-            <div className="absolute inset-0 bg-[#111827] flex flex-col items-center justify-center gap-2 z-10 text-slate-300 text-xs">
-              <RefreshCw className="w-5 h-5 animate-spin text-[#1D9AD6]" />
-              <span>Cargando formulario individual de {player.name}...</span>
+        <>
+          <div className="relative rounded-2xl overflow-hidden border border-[#26334D] bg-white shadow-2xl">
+            {!iframeReady && (
+              <div className="absolute inset-0 bg-[#111827] flex flex-col items-center justify-center gap-2 z-10 text-slate-300 text-xs">
+                <RefreshCw className="w-5 h-5 animate-spin text-[#1D9AD6]" />
+                <span>Cargando formulario individual de {player.name}...</span>
+              </div>
+            )}
+            <iframe
+              title={`Google Form - ${player.name}`}
+              src={embedUrl}
+              onLoad={handleIframeLoad}
+              className="w-full h-[560px] sm:h-[640px] border-0"
+            />
+          </div>
+
+          {/* Botón de confirmación apto para formularios con secciones variables */}
+          <div className="p-4 rounded-2xl bg-[#182235] border border-[#26334D] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="text-xs text-slate-300 text-center sm:text-left">
+              {canConfirmSubmission ? (
+                <span>
+                  ¿Ya tocaste <strong className="text-white">Enviar</strong> en la última pantalla del formulario?
+                </span>
+              ) : (
+                <span className="text-slate-400">
+                  Completá las secciones de tu cuestionario y presioná <strong className="text-slate-200">Enviar</strong> adentro del formulario para habilitar el registro.
+                </span>
+              )}
             </div>
-          )}
-          <iframe
-            title={`Google Form - ${player.name}`}
-            src={embedUrl}
-            onLoad={handleIframeLoad}
-            className="w-full h-[560px] sm:h-[620px] border-0"
-          />
-        </div>
+
+            <button
+              type="button"
+              disabled={!canConfirmSubmission}
+              onClick={onAutoCompleted}
+              className={`w-full sm:w-auto shrink-0 px-5 py-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-all ${
+                canConfirmSubmission
+                  ? 'bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-white shadow-lg shadow-emerald-500/25 cursor-pointer'
+                  : 'bg-[#090D16] border border-[#26334D] text-slate-500 cursor-not-allowed'
+              }`}
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>¡Ya envié mi formulario! (+1 Racha)</span>
+            </button>
+          </div>
+        </>
       )}
     </div>
   );
@@ -1674,7 +1697,7 @@ Desde este domingo completamos el monitoreo semanal y seguimos la *Tabla de Posi
 🔐 *Paso 2: Entrá una sola vez y activá alertas:*
 1. Elegí tu nombre, poné tu PIN dejando tildado *"Recordarme en este celular"* (así la próxima semana entrás directo sin PIN).
 2. Tocá el botón *"Activar Notificaciones Push"* para recibir el aviso de cada domingo.
-3. Respondé tu formulario adentro de la app: al tocar *Enviar* suma +1 a tu racha automáticamente 🏆.`;
+3. Respondé tu formulario adentro de la app: al tocar *Enviar* y confirmar abajo suma +1 a tu racha 🏆.`;
   }, [shareableAppUrl]);
 
   const generatedAppsScript = useMemo(() => {
@@ -3760,44 +3783,22 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    WhatsApp (con código país, ej: 54911...)
-                  </label>
-                  <input
-                    type="tel"
-                    placeholder="5491122334455"
-                    value={editingPlayer.phone || ''}
-                    onChange={(e) =>
-                      setEditingPlayer({
-                        ...editingPlayer,
-                        phone: e.target.value,
-                      })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-[#26334D] text-white text-sm focus:border-[#1D9AD6] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1 flex items-center gap-1">
-                    <Layers className="w-3.5 h-3.5 text-[#F37021]" />
-                    <span>Páginas/secciones del Form</span>
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={15}
-                    value={editingPlayer.formPages || 1}
-                    onChange={(e) =>
-                      setEditingPlayer({
-                        ...editingPlayer,
-                        formPages: Math.max(1, Number(e.target.value) || 1),
-                      })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-[#26334D] text-white text-sm focus:border-[#1D9AD6] focus:outline-none"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  WhatsApp (con código país, ej: 54911...)
+                </label>
+                <input
+                  type="tel"
+                  placeholder="5491122334455"
+                  value={editingPlayer.phone || ''}
+                  onChange={(e) =>
+                    setEditingPlayer({
+                      ...editingPlayer,
+                      phone: e.target.value,
+                    })
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090D16] border border-[#26334D] text-white text-sm focus:border-[#1D9AD6] focus:outline-none"
+                />
               </div>
 
               <div className="p-4 rounded-2xl bg-[#182235] border border-[#26334D] space-y-3">
