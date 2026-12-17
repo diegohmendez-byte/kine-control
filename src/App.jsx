@@ -2234,7 +2234,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                       ? 'bg-[#1D9AD6]/15 border-[#1D9AD6]/50 text-white'
                       : 'bg-[#090D16] border-[#26334D] text-slate-400'
                   }`}
-                >
                   {rememberDeviceCheckbox ? (
                     <CheckSquare className="w-4 h-4 text-[#1D9AD6] shrink-0" />
                   ) : (
