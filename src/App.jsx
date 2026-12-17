@@ -2199,7 +2199,7 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                   : ''}
               </p>
 
-              {/* Casilla "Recordarme en este celular" (Solo para Jugadores, activada por defecto) */}
+          {/* Casilla "Recordarme en este celular" */}
               {(view === 'pin_player' || view === 'pin_admin') && (
                 <button
                   type="button"
@@ -2229,26 +2229,6 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                   </div>
                 </button>
               )}
-                  className={`mt-4 w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center gap-2.5 transition-all ${
-                    rememberDeviceCheckbox
-                      ? 'bg-[#1D9AD6]/15 border-[#1D9AD6]/50 text-white'
-                      : 'bg-[#090D16] border-[#26334D] text-slate-400'
-                  }`}
-                  {rememberDeviceCheckbox ? (
-                    <CheckSquare className="w-4 h-4 text-[#1D9AD6] shrink-0" />
-                  ) : (
-                    <Square className="w-4 h-4 text-slate-500 shrink-0" />
-                  )}
-                  <div className="leading-tight">
-                    <div className="text-xs font-bold">
-                      Recordarme en este celular
-                    </div>
-                    <div className="text-[10px] text-slate-400">
-                      Entrá directo a tu formulario cada domingo sin poner el PIN
-                    </div>
-                  </div>
-                </button>
-              )}
 
               <div className="flex items-center justify-center gap-3.5 my-5">
                 {[0, 1, 2, 3].map((idx) => {
@@ -2273,7 +2253,7 @@ function enviarPushJugador(titulo, mensaje, nombreJugador) {
                   {pinError}
                 </div>
               )}
-
+              
               <div className="grid grid-cols-3 gap-2.5">
                 {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
                   <button
