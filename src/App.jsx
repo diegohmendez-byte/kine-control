@@ -1175,6 +1175,8 @@ export default function App() {
         ) {
           window.OneSignalDeferred.push(async function (OneSignal) {
             try {
+              await OneSignal.Notifications.requestPermission(); 
+              await OneSignal.User.PushSubscription.optIn();
               await OneSignal.User.addTag('player_id', playerTarget.id);
               await OneSignal.User.addTag('jugador', playerTarget.name);
             } catch (tagErr) {
@@ -1237,30 +1239,42 @@ export default function App() {
     );
   };
 
-  useEffect(() => {
+useEffect(() => {
     if (
-      user &&
       view === 'player_dashboard' &&
       currentPlayer &&
-      notifPermission === 'granted' &&
-      !currentPlayer.pushEnabled
+      notifPermission === 'granted'
     ) {
-      updateDoc(
-        doc(
-          db,
-          'artifacts',
-          appId,
-          'public',
-          'data',
-          'kine_players',
-          currentPlayer.id
-        ),
-        {
-          pushEnabled: true,
-          pushPlatform: deviceInfo.os,
-          pushUpdatedAt: new Date().toISOString(),
-        }
-      ).catch(() => {});
+      if (typeof window !== 'undefined' && window.OneSignalDeferred) {
+        window.OneSignalDeferred.push(async function (OneSignal) {
+          try {
+            await OneSignal.User.PushSubscription.optIn();
+            await OneSignal.User.addTag('player_id', currentPlayer.id);
+            await OneSignal.User.addTag('jugador', currentPlayer.name);
+          } catch (e) {
+            console.warn('Aviso sincronizando OneSignal:', e);
+          }
+        });
+      }
+
+      if (user && !currentPlayer.pushEnabled) {
+        updateDoc(
+          doc(
+            db,
+            'artifacts',
+            appId,
+            'public',
+            'data',
+            'kine_players',
+            currentPlayer.id
+          ),
+          {
+            pushEnabled: true,
+            pushPlatform: deviceInfo.os,
+            pushUpdatedAt: new Date().toISOString(),
+          }
+        ).catch(() => {});
+      }
     }
   }, [user, view, currentPlayer, notifPermission, deviceInfo.os]);
 
